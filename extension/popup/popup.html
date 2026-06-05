@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <!-- 대기 화면 -->
+  <div id="view-idle" class="view">
+    <h1>빠릿 폰 리모콘</h1>
+    <p class="hint">슬라이드 탭에서 아래 버튼을 누르면<br>QR 코드가 생성됩니다.</p>
+    <button id="btn-start" class="primary">리모트 만들기</button>
+    <p class="tip">구글 슬라이드는 <b>발표 모드 탭</b>에서 눌러주세요.</p>
+  </div>
+
+  <!-- 활성 화면 -->
+  <div id="view-active" class="view" hidden>
+    <div id="status-bar">
+      <span id="status-dot"></span>
+      <span id="status-text">리모컨 접속 대기 중...</span>
+    </div>
+    <div id="qr"></div>
+    <p class="hint">스마트폰 카메라로 QR을 스캔하세요</p>
+    <input id="remote-url" type="text" readonly title="리모컨 주소">
+    <button id="btn-stop" class="secondary">세션 종료</button>
+  </div>
+
+  <!-- 에러 화면 -->
+  <div id="view-error" class="view" hidden>
+    <p id="error-text" class="error"></p>
+    <button id="btn-retry" class="primary">다시 시도</button>
+  </div>
+
+  <script src="../lib/qrcode.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  width: 280px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", sans-serif;
+  background: #1a1a2e;
+  color: #eee;
+}
+
+.view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 16px;
+}
+
+h1 { font-size: 16px; font-weight: 700; }
+
+.hint { font-size: 12px; color: #aaa; text-align: center; line-height: 1.5; }
+.tip  { font-size: 11px; color: #777; text-align: center; }
+.error { font-size: 13px; color: #f87171; text-align: center; line-height: 1.5; }
+
+button {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+button.primary { background: #6366f1; color: #fff; }
+button.primary:hover { background: #818cf8; }
+button.secondary { background: #333; color: #ccc; }
+button.secondary:hover { background: #444; }
+
+#status-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+#status-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: #f59e0b;
+}
+#status-dot.paired { background: #10b981; }
+
+#qr {
+  background: #fff;
+  padding: 8px;
+  border-radius: 12px;
+  line-height: 0;
+}
+#qr svg { display: block; }
+
+#remote-url {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #333;
+  border-radius: 8px;
+  background: #111;
+  color: #888;
+  font-size: 11px;
+  text-align: center;
+}

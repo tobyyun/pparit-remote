@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1a1a2e">
+<title>빠릿 폰 리모콘</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+html, body { height: 100%; overscroll-behavior: none; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", sans-serif;
+  background: #1a1a2e;
+  color: #eee;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* ===== 상태바 ===== */
+#statusbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+  font-size: 13px;
+  color: #aaa;
+}
+#dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: #f59e0b;
+  flex-shrink: 0;
+}
+#dot.ok { background: #10b981; }
+#dot.bad { background: #ef4444; }
+
+/* ===== 타이머 ===== */
+#timer-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 16px 12px;
+  padding: 12px 16px;
+  background: #16162a;
+  border-radius: 14px;
+}
+#timer {
+  font-size: 32px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 1px;
+}
+#timer.running { color: #10b981; }
+.timer-btns { display: flex; gap: 8px; }
+.timer-btns button {
+  padding: 10px 14px;
+  border: none;
+  border-radius: 10px;
+  background: #2a2a44;
+  color: #ccc;
+  font-size: 13px;
+  font-weight: 700;
+}
+.timer-btns button:active { background: #3a3a5c; }
+
+/* ===== 메인 버튼 ===== */
+#pads {
+  flex: 1;
+  display: flex;
+  gap: 12px;
+  padding: 0 16px;
+  min-height: 0;
+}
+.pad {
+  border: none;
+  border-radius: 20px;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.pad .arrow { font-size: 56px; line-height: 1; }
+#pad-prev { flex: 1; background: #2a2a44; }
+#pad-prev:active { background: #3a3a5c; }
+#pad-next { flex: 2; background: #6366f1; }
+#pad-next:active { background: #818cf8; }
+
+/* ===== 보조 버튼 ===== */
+#subpads {
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+}
+#subpads button {
+  flex: 1;
+  padding: 16px 0;
+  border: none;
+  border-radius: 14px;
+  background: #16162a;
+  color: #aaa;
+  font-size: 14px;
+  font-weight: 700;
+}
+#subpads button:active { background: #2a2a44; }
+#btn-blank.on { background: #f59e0b; color: #1a1a2e; }
+
+/* ===== 오류 화면 ===== */
+#error-view {
+  position: fixed;
+  inset: 0;
+  background: #1a1a2e;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 32px;
+  text-align: center;
+  z-index: 10;
+}
+#error-view[hidden] { display: none; }
+#error-view p { color: #f87171; font-size: 15px; line-height: 1.6; }
+#error-view button {
+  padding: 12px 32px;
+  border: none;
+  border-radius: 10px;
+  background: #6366f1;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+}
+</style>
+</head>
+<body>
+
+<div id="statusbar">
+  <span id="dot"></span>
+  <span id="status-text">연결 중...</span>
+</div>
+
+<div id="timer-box">
+  <span id="timer">00:00</span>
+  <span class="timer-btns">
+    <button id="btn-timer-toggle">시작</button>
+    <button id="btn-timer-reset">리셋</button>
+  </span>
+</div>
+
+<div id="pads">
+  <button class="pad" id="pad-prev" data-action="prev">
+    <span class="arrow">&#9664;</span><span>이전</span>
+  </button>
+  <button class="pad" id="pad-next" data-action="next">
+    <span class="arrow">&#9654;</span><span>다음</span>
+  </button>
+</div>
+
+<div id="subpads">
+  <button id="btn-first" data-action="first">처음</button>
+  <button id="btn-blank" data-action="blank">블랙</button>
+  <button id="btn-last" data-action="last">끝</button>
+</div>
+
+<div id="error-view" hidden>
+  <p id="error-msg"></p>
+  <button id="btn-reconnect">다시 연결</button>
+</div>
+
+<script>
+'use strict';
+
+// ===== 파라미터 =====
+const params = new URLSearchParams(location.search);
+const sessionId = params.get('s');
+const wsUrl = params.get('ws') ||
+  (location.protocol === 'https:' ? 'wss' : 'ws') + '://' + location.host + '/pparit-ws/';
+
+const dot = document.getElementById('dot');
+const statusText = document.getElementById('status-text');
+const errorView = document.getElementById('error-view');
+const errorMsg = document.getElementById('error-msg');
+
+function showError(msg, canRetry) {
+  errorMsg.textContent = msg;
+  document.getElementById('btn-reconnect').hidden = !canRetry;
+  errorView.hidden = false;
+}
+
+if (!sessionId) {
+  showError('잘못된 접속입니다.\n크롬 익스텐션의 QR 코드를 다시 스캔해주세요.', false);
+}
+
+// ===== WebSocket =====
+let ws = null;
+let retries = 0;
+const MAX_RETRIES = 5;
+
+function setStatus(state, text) {
+  dot.className = state;
+  statusText.textContent = text;
+}
+
+function connect() {
+  if (!sessionId) return;
+  setStatus('', '연결 중...');
+  ws = new WebSocket(wsUrl);
+
+  ws.onopen = () => {
+    retries = 0;
+    ws.send(JSON.stringify({ type: 'pr_join', sessionId: sessionId, role: 'remote' }));
+  };
+
+  ws.onmessage = (e) => {
+    let data;
+    try { data = JSON.parse(e.data); } catch (err) { return; }
+    if (!data || !data.type) return;
+
+    switch (data.type) {
+      case 'pr_joined':
+        errorView.hidden = true;
+        if (data.displayConnected) {
+          setStatus('ok', '연결됨 — 발표를 제어하세요');
+        } else {
+          setStatus('', '브라우저(익스텐션) 접속 대기 중...');
+        }
+        break;
+      case 'pr_display_connected':
+        setStatus('ok', '연결됨 — 발표를 제어하세요');
+        break;
+      case 'pr_display_disconnected':
+        setStatus('bad', '브라우저 연결 끊김 — 익스텐션을 확인하세요');
+        break;
+      case 'pr_error':
+        if (data.code === 'no_session') {
+          showError('세션을 찾을 수 없습니다.\n익스텐션에서 QR 코드를 다시 만들어주세요.', false);
+        } else if (data.code === 'session_full') {
+          showError('이 세션에 이미 너무 많은 리모컨이 연결되어 있습니다.', false);
+        } else {
+          showError('서버 오류: ' + (data.message || data.code), true);
+        }
+        break;
+    }
+  };
+
+  ws.onclose = () => {
+    if (!errorView.hidden) return; // 이미 오류 화면이면 재시도 안 함
+    if (retries < MAX_RETRIES) {
+      retries++;
+      setStatus('bad', '연결 끊김 — 재연결 중 (' + retries + '/' + MAX_RETRIES + ')');
+      setTimeout(connect, Math.min(1000 * Math.pow(2, retries), 10000));
+    } else {
+      showError('서버에 연결할 수 없습니다.', true);
+    }
+  };
+}
+
+document.getElementById('btn-reconnect').addEventListener('click', () => {
+  errorView.hidden = true;
+  retries = 0;
+  connect();
+});
+
+connect();
+
+// ===== 명령 전송 =====
+let blankOn = false;
+
+function sendCommand(action) {
+  if (!ws || ws.readyState !== 1) return;
+  ws.send(JSON.stringify({ type: 'pr_command', sessionId: sessionId, action: action }));
+  if (navigator.vibrate) navigator.vibrate(15);
+  if (action === 'blank') {
+    blankOn = !blankOn;
+    document.getElementById('btn-blank').classList.toggle('on', blankOn);
+  }
+}
+
+document.querySelectorAll('[data-action]').forEach((btn) => {
+  btn.addEventListener('click', () => sendCommand(btn.dataset.action));
+});
+
+// 볼륨 키 대신 키보드 화살표(블루투스 키보드 등) 지원
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === ' ') sendCommand('next');
+  else if (e.key === 'ArrowLeft') sendCommand('prev');
+});
+
+// ===== 타이머 (로컬 동작) =====
+const timerEl = document.getElementById('timer');
+const timerToggle = document.getElementById('btn-timer-toggle');
+let timerStart = null;   // 실행 중일 때 기준 시각
+let timerAccum = 0;      // 누적 ms
+let timerTick = null;
+
+function fmt(ms) {
+  const total = Math.floor(ms / 1000);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const mm = String(m).padStart(2, '0');
+  const ss = String(s).padStart(2, '0');
+  return h > 0 ? h + ':' + mm + ':' + ss : mm + ':' + ss;
+}
+
+function renderTimer() {
+  const ms = timerAccum + (timerStart ? Date.now() - timerStart : 0);
+  timerEl.textContent = fmt(ms);
+}
+
+timerToggle.addEventListener('click', () => {
+  if (timerStart) {
+    // 일시정지
+    timerAccum += Date.now() - timerStart;
+    timerStart = null;
+    clearInterval(timerTick);
+    timerToggle.textContent = '시작';
+    timerEl.classList.remove('running');
+  } else {
+    timerStart = Date.now();
+    timerTick = setInterval(renderTimer, 500);
+    timerToggle.textContent = '정지';
+    timerEl.classList.add('running');
+  }
+  renderTimer();
+});
+
+document.getElementById('btn-timer-reset').addEventListener('click', () => {
+  timerAccum = 0;
+  if (timerStart) timerStart = Date.now();
+  renderTimer();
+});
+
+// ===== 화면 꺼짐 방지 (Wake Lock) =====
+let wakeLock = null;
+
+async function acquireWakeLock() {
+  if (!('wakeLock' in navigator)) return;
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+  } catch (e) { /* 배터리 절약 모드 등에서 거부될 수 있음 */ }
+}
+
+// Wake Lock은 사용자 제스처 이후에만 요청 가능
+document.addEventListener('click', function once() {
+  acquireWakeLock();
+  document.removeEventListener('click', once);
+}, { once: true });
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') acquireWakeLock();
+});
+</script>
+</body>
+</html>

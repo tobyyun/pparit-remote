@@ -1,0 +1,13 @@
+{
+  "name": "pparit-relay",
+  "version": "0.1.0",
+  "description": "WebSocket relay server for Pparit Phone Remote (빠릿 폰 리모콘)",
+  "main": "pparit-relay.js",
+  "scripts": {
+    "start": "node pparit-relay.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

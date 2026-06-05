@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "빠릿 폰 리모콘 (Pparit Phone Remote)",
+  "version": "0.1.0",
+  "description": "QR 코드를 스캔하면 스마트폰이 즉시 발표 리모컨이 됩니다. 구글 슬라이드와 웹 슬라이드 지원.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "빠릿 폰 리모콘"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "options_page": "options/options.html"
+}

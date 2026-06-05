@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>빠릿 폰 리모콘 설정</title>
+  <style>
+    body {
+      max-width: 520px;
+      margin: 40px auto;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", sans-serif;
+      color: #222;
+      padding: 0 16px;
+    }
+    h1 { font-size: 20px; }
+    p.desc { color: #666; font-size: 13px; line-height: 1.6; }
+    label { display: block; margin: 20px 0 6px; font-weight: 700; font-size: 14px; }
+    input {
+      width: 100%;
+      padding: 10px;
+      font-size: 13px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      box-sizing: border-box;
+    }
+    .buttons { margin-top: 24px; display: flex; gap: 8px; }
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #btn-save { background: #6366f1; color: #fff; }
+    #btn-reset { background: #eee; color: #444; }
+    #saved { color: #10b981; font-size: 13px; margin-left: 8px; align-self: center; }
+  </style>
+</head>
+<body>
+  <h1>빠릿 폰 리모콘 설정</h1>
+  <p class="desc">
+    기본값은 공식 서버를 사용합니다. 자체 릴레이 서버를 운영하는 경우
+    (셀프호스팅 가이드는 GitHub README 참고) 아래 주소를 변경하세요.
+  </p>
+
+  <label for="wsUrl">릴레이 서버 WebSocket 주소</label>
+  <input id="wsUrl" type="url" placeholder="wss://thebull.kr/pparit-ws/">
+
+  <label for="remoteBase">리모컨 페이지 주소</label>
+  <input id="remoteBase" type="url" placeholder="https://thebull.kr/pparit/">
+
+  <div class="buttons">
+    <button id="btn-save">저장</button>
+    <button id="btn-reset">기본값으로</button>
+    <span id="saved" hidden>저장되었습니다</span>
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>
