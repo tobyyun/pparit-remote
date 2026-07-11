@@ -4,7 +4,8 @@
   "description": "WebSocket relay server for Pparit Phone Remote (빠릿 폰 리모콘)",
   "main": "pparit-relay.js",
   "scripts": {
-    "start": "node pparit-relay.js"
+    "start": "node pparit-relay.js",
+    "test": "node test-relay.js"
   },
   "license": "MIT",
   "dependencies": {

@@ -113,6 +113,34 @@ body {
 }
 #subpads button:active { background: #2a2a44; }
 #btn-blank.on { background: #f59e0b; color: #1a1a2e; }
+#btn-keypad { flex: 0 0 56px; font-size: 18px; }
+#btn-keypad.on { background: #6366f1; color: #fff; }
+
+/* ===== 키패드 (방향/숫자) ===== */
+#keypad {
+  padding: 0 16px 12px;
+}
+#keypad[hidden] { display: none; }
+.kp-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.kp-row:last-child { margin-bottom: 0; }
+#keypad button {
+  flex: 1;
+  padding: 14px 0;
+  border: none;
+  border-radius: 12px;
+  background: #16162a;
+  color: #ccc;
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+#keypad button:active { background: #2a2a44; }
+#keypad button.kp-fn { background: #2a2a44; color: #eee; font-size: 15px; }
+#keypad button.kp-fn:active { background: #3a3a5c; }
 
 /* ===== 오류 화면 ===== */
 #error-view {
@@ -129,7 +157,7 @@ body {
   z-index: 10;
 }
 #error-view[hidden] { display: none; }
-#error-view p { color: #f87171; font-size: 15px; line-height: 1.6; }
+#error-view p { color: #f87171; font-size: 15px; line-height: 1.6; white-space: pre-line; }
 #error-view button {
   padding: 12px 32px;
   border: none;
@@ -145,35 +173,59 @@ body {
 
 <div id="statusbar">
   <span id="dot"></span>
-  <span id="status-text">연결 중...</span>
+  <span id="status-text"></span>
 </div>
 
 <div id="timer-box">
   <span id="timer">00:00</span>
   <span class="timer-btns">
-    <button id="btn-timer-toggle">시작</button>
-    <button id="btn-timer-reset">리셋</button>
+    <button id="btn-timer-toggle"></button>
+    <button id="btn-timer-reset" data-i18n="timerReset"></button>
   </span>
 </div>
 
 <div id="pads">
   <button class="pad" id="pad-prev" data-action="prev">
-    <span class="arrow">&#9664;</span><span>이전</span>
+    <span class="arrow">&#9664;</span><span data-i18n="prev"></span>
   </button>
   <button class="pad" id="pad-next" data-action="next">
-    <span class="arrow">&#9654;</span><span>다음</span>
+    <span class="arrow">&#9654;</span><span data-i18n="next"></span>
   </button>
 </div>
 
+<div id="keypad" hidden>
+  <div class="kp-row">
+    <button class="kp-fn" data-key="ArrowUp">&#9650;</button>
+    <button class="kp-fn" data-key="ArrowDown">&#9660;</button>
+    <button class="kp-fn" data-key="Enter">&#9166; Enter</button>
+    <button class="kp-fn" data-key="Escape">Esc</button>
+  </div>
+  <div class="kp-row">
+    <button data-key="1">1</button>
+    <button data-key="2">2</button>
+    <button data-key="3">3</button>
+    <button data-key="4">4</button>
+    <button data-key="5">5</button>
+  </div>
+  <div class="kp-row">
+    <button data-key="6">6</button>
+    <button data-key="7">7</button>
+    <button data-key="8">8</button>
+    <button data-key="9">9</button>
+    <button data-key="0">0</button>
+  </div>
+</div>
+
 <div id="subpads">
-  <button id="btn-first" data-action="first">처음</button>
-  <button id="btn-blank" data-action="blank">블랙</button>
-  <button id="btn-last" data-action="last">끝</button>
+  <button id="btn-first" data-action="first" data-i18n="first"></button>
+  <button id="btn-blank" data-action="blank" data-i18n="blank"></button>
+  <button id="btn-last" data-action="last" data-i18n="last"></button>
+  <button id="btn-keypad" title="Keypad">&#8862;</button>
 </div>
 
 <div id="error-view" hidden>
   <p id="error-msg"></p>
-  <button id="btn-reconnect">다시 연결</button>
+  <button id="btn-reconnect" data-i18n="reconnect"></button>
 </div>
 
 <script>
@@ -182,8 +234,75 @@ body {
 // ===== 파라미터 =====
 const params = new URLSearchParams(location.search);
 const sessionId = params.get('s');
+const keypadMode = params.get('m') === 'key'; // 데스크톱 앱 세션: 키패드 기본 표시
 const wsUrl = params.get('ws') ||
   (location.protocol === 'https:' ? 'wss' : 'ws') + '://' + location.host + '/pparit-ws/';
+
+// ===== 다국어 (ko/en) =====
+const I18N = {
+  ko: {
+    title: '빠릿 폰 리모콘',
+    connecting: '연결 중...',
+    waitingDisplay: 'PC 접속 대기 중...',
+    connected: '연결됨 — 발표를 제어하세요',
+    displayLost: 'PC 연결 끊김 — 익스텐션/앱을 확인하세요',
+    reconnecting: '연결 끊김 — 재연결 중 ({n}/{max})',
+    badAccess: '잘못된 접속입니다.\nQR 코드를 다시 스캔해주세요.',
+    noSession: '세션을 찾을 수 없습니다.\nPC에서 QR 코드를 다시 만들어주세요.',
+    sessionFull: '이 세션에 이미 너무 많은 리모컨이 연결되어 있습니다.',
+    serverError: '서버 오류: {msg}',
+    cantConnect: '서버에 연결할 수 없습니다.',
+    reconnect: '다시 연결',
+    prev: '이전',
+    next: '다음',
+    first: '처음',
+    blank: '블랙',
+    last: '끝',
+    timerStart: '시작',
+    timerStop: '정지',
+    timerReset: '리셋',
+  },
+  en: {
+    title: 'Pparit Phone Remote',
+    connecting: 'Connecting...',
+    waitingDisplay: 'Waiting for PC...',
+    connected: 'Connected — control your slides',
+    displayLost: 'PC disconnected — check the extension/app',
+    reconnecting: 'Disconnected — reconnecting ({n}/{max})',
+    badAccess: 'Invalid link.\nPlease scan the QR code again.',
+    noSession: 'Session not found.\nPlease create a new QR code on your PC.',
+    sessionFull: 'Too many remotes are already connected to this session.',
+    serverError: 'Server error: {msg}',
+    cantConnect: 'Cannot reach the server.',
+    reconnect: 'Reconnect',
+    prev: 'Prev',
+    next: 'Next',
+    first: 'First',
+    blank: 'Black',
+    last: 'End',
+    timerStart: 'Start',
+    timerStop: 'Pause',
+    timerReset: 'Reset',
+  },
+};
+
+const lang = (() => {
+  const q = params.get('lang');
+  if (q && I18N[q]) return q;
+  return (navigator.language || 'ko').toLowerCase().startsWith('ko') ? 'ko' : 'en';
+})();
+
+function t(key, vars) {
+  let s = (I18N[lang] && I18N[lang][key]) || I18N.ko[key] || key;
+  if (vars) Object.keys(vars).forEach((k) => { s = s.replace('{' + k + '}', vars[k]); });
+  return s;
+}
+
+document.documentElement.lang = lang;
+document.title = t('title');
+document.querySelectorAll('[data-i18n]').forEach((el) => {
+  el.textContent = t(el.dataset.i18n);
+});
 
 const dot = document.getElementById('dot');
 const statusText = document.getElementById('status-text');
@@ -197,7 +316,7 @@ function showError(msg, canRetry) {
 }
 
 if (!sessionId) {
-  showError('잘못된 접속입니다.\n크롬 익스텐션의 QR 코드를 다시 스캔해주세요.', false);
+  showError(t('badAccess'), false);
 }
 
 // ===== WebSocket =====
@@ -212,7 +331,7 @@ function setStatus(state, text) {
 
 function connect() {
   if (!sessionId) return;
-  setStatus('', '연결 중...');
+  setStatus('', t('connecting'));
   ws = new WebSocket(wsUrl);
 
   ws.onopen = () => {
@@ -229,24 +348,24 @@ function connect() {
       case 'pr_joined':
         errorView.hidden = true;
         if (data.displayConnected) {
-          setStatus('ok', '연결됨 — 발표를 제어하세요');
+          setStatus('ok', t('connected'));
         } else {
-          setStatus('', '브라우저(익스텐션) 접속 대기 중...');
+          setStatus('', t('waitingDisplay'));
         }
         break;
       case 'pr_display_connected':
-        setStatus('ok', '연결됨 — 발표를 제어하세요');
+        setStatus('ok', t('connected'));
         break;
       case 'pr_display_disconnected':
-        setStatus('bad', '브라우저 연결 끊김 — 익스텐션을 확인하세요');
+        setStatus('bad', t('displayLost'));
         break;
       case 'pr_error':
         if (data.code === 'no_session') {
-          showError('세션을 찾을 수 없습니다.\n익스텐션에서 QR 코드를 다시 만들어주세요.', false);
+          showError(t('noSession'), false);
         } else if (data.code === 'session_full') {
-          showError('이 세션에 이미 너무 많은 리모컨이 연결되어 있습니다.', false);
+          showError(t('sessionFull'), false);
         } else {
-          showError('서버 오류: ' + (data.message || data.code), true);
+          showError(t('serverError', { msg: data.message || data.code }), true);
         }
         break;
     }
@@ -256,10 +375,10 @@ function connect() {
     if (!errorView.hidden) return; // 이미 오류 화면이면 재시도 안 함
     if (retries < MAX_RETRIES) {
       retries++;
-      setStatus('bad', '연결 끊김 — 재연결 중 (' + retries + '/' + MAX_RETRIES + ')');
+      setStatus('bad', t('reconnecting', { n: retries, max: MAX_RETRIES }));
       setTimeout(connect, Math.min(1000 * Math.pow(2, retries), 10000));
     } else {
-      showError('서버에 연결할 수 없습니다.', true);
+      showError(t('cantConnect'), true);
     }
   };
 }
@@ -275,19 +394,78 @@ connect();
 // ===== 명령 전송 =====
 let blankOn = false;
 
-function sendCommand(action) {
+function sendMessage(msg) {
   if (!ws || ws.readyState !== 1) return;
-  ws.send(JSON.stringify({ type: 'pr_command', sessionId: sessionId, action: action }));
+  ws.send(JSON.stringify(msg));
   if (navigator.vibrate) navigator.vibrate(15);
+}
+
+function sendCommand(action) {
+  sendMessage({ type: 'pr_command', sessionId: sessionId, action: action });
   if (action === 'blank') {
     blankOn = !blankOn;
     document.getElementById('btn-blank').classList.toggle('on', blankOn);
   }
 }
 
+function sendKey(key) {
+  sendMessage({ type: 'pr_command', sessionId: sessionId, action: 'key', key: key });
+}
+
 document.querySelectorAll('[data-action]').forEach((btn) => {
   btn.addEventListener('click', () => sendCommand(btn.dataset.action));
 });
+
+document.querySelectorAll('#keypad [data-key]').forEach((btn) => {
+  btn.addEventListener('click', () => sendKey(btn.dataset.key));
+});
+
+// ===== 키패드 토글 =====
+const keypadEl = document.getElementById('keypad');
+const keypadBtn = document.getElementById('btn-keypad');
+
+function setKeypad(open) {
+  keypadEl.hidden = !open;
+  keypadBtn.classList.toggle('on', open);
+}
+
+keypadBtn.addEventListener('click', () => setKeypad(keypadEl.hidden));
+if (keypadMode) setKeypad(true); // 데스크톱 앱 세션은 키패드 기본 열림
+
+// ===== 스와이프 제스처 (좌우 스와이프 = 다음/이전) =====
+const padsEl = document.getElementById('pads');
+const SWIPE_MIN_PX = 48;
+let touchStartX = 0;
+let touchStartY = 0;
+let swiped = false;
+
+padsEl.addEventListener('touchstart', (e) => {
+  if (e.touches.length !== 1) return;
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+  swiped = false;
+}, { passive: true });
+
+padsEl.addEventListener('touchend', (e) => {
+  const t0 = e.changedTouches && e.changedTouches[0];
+  if (!t0) return;
+  const dx = t0.clientX - touchStartX;
+  const dy = t0.clientY - touchStartY;
+  if (Math.abs(dx) >= SWIPE_MIN_PX && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    swiped = true;
+    // 페이지를 넘기듯: 왼쪽으로 밀면 다음, 오른쪽으로 밀면 이전
+    sendCommand(dx < 0 ? 'next' : 'prev');
+  }
+}, { passive: true });
+
+// 스와이프로 처리된 터치의 후속 click은 무시 (버튼 중복 실행 방지)
+padsEl.addEventListener('click', (e) => {
+  if (swiped) {
+    swiped = false;
+    e.stopPropagation();
+    e.preventDefault();
+  }
+}, true);
 
 // 볼륨 키 대신 키보드 화살표(블루투스 키보드 등) 지원
 document.addEventListener('keydown', (e) => {
@@ -298,6 +476,7 @@ document.addEventListener('keydown', (e) => {
 // ===== 타이머 (로컬 동작) =====
 const timerEl = document.getElementById('timer');
 const timerToggle = document.getElementById('btn-timer-toggle');
+timerToggle.textContent = t('timerStart');
 let timerStart = null;   // 실행 중일 때 기준 시각
 let timerAccum = 0;      // 누적 ms
 let timerTick = null;
@@ -323,12 +502,12 @@ timerToggle.addEventListener('click', () => {
     timerAccum += Date.now() - timerStart;
     timerStart = null;
     clearInterval(timerTick);
-    timerToggle.textContent = '시작';
+    timerToggle.textContent = t('timerStart');
     timerEl.classList.remove('running');
   } else {
     timerStart = Date.now();
     timerTick = setInterval(renderTimer, 500);
-    timerToggle.textContent = '정지';
+    timerToggle.textContent = t('timerStop');
     timerEl.classList.add('running');
   }
   renderTimer();

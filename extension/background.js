@@ -116,6 +116,7 @@ function connectWs(wsUrl) {
         chrome.tabs.sendMessage(mySession.tabId, {
           type: 'pr_key',
           action: data.action,
+          key: data.key, // action === 'key'일 때 범용 키 이름
         }).catch(() => {});
         break;
       case 'pr_remote_connected':

@@ -1,0 +1,14 @@
+{
+  "name": "pparit-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "description": "빠릿 데스크톱 리모트 — 폰으로 PC 키보드를 제어하는 프레젠테이션 리모컨",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

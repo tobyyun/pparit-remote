@@ -18,6 +18,26 @@
     blank: { key: 'b',          code: 'KeyB',       keyCode: 66 },
   };
 
+  // 키패드(action: 'key')에서 허용하는 범용 키 화이트리스트
+  const GENERIC_KEYS = {
+    ArrowUp:    { key: 'ArrowUp',    code: 'ArrowUp',    keyCode: 38 },
+    ArrowDown:  { key: 'ArrowDown',  code: 'ArrowDown',  keyCode: 40 },
+    ArrowLeft:  { key: 'ArrowLeft',  code: 'ArrowLeft',  keyCode: 37 },
+    ArrowRight: { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39 },
+    Enter:      { key: 'Enter',      code: 'Enter',      keyCode: 13 },
+    Escape:     { key: 'Escape',     code: 'Escape',     keyCode: 27 },
+    '0': { key: '0', code: 'Digit0', keyCode: 48 },
+    '1': { key: '1', code: 'Digit1', keyCode: 49 },
+    '2': { key: '2', code: 'Digit2', keyCode: 50 },
+    '3': { key: '3', code: 'Digit3', keyCode: 51 },
+    '4': { key: '4', code: 'Digit4', keyCode: 52 },
+    '5': { key: '5', code: 'Digit5', keyCode: 53 },
+    '6': { key: '6', code: 'Digit6', keyCode: 54 },
+    '7': { key: '7', code: 'Digit7', keyCode: 55 },
+    '8': { key: '8', code: 'Digit8', keyCode: 56 },
+    '9': { key: '9', code: 'Digit9', keyCode: 57 },
+  };
+
   const isGoogleSlides =
     location.hostname === 'docs.google.com' &&
     location.pathname.indexOf('/presentation/') !== -1;
@@ -35,8 +55,8 @@
     return window === window.top;
   }
 
-  function dispatchKey(action) {
-    const k = KEYS[action];
+  function dispatchKey(action, genericKey) {
+    const k = action === 'key' ? GENERIC_KEYS[genericKey] : KEYS[action];
     if (!k) return;
     const target = document.activeElement || document.body || document.documentElement;
     ['keydown', 'keyup'].forEach((type) => {
@@ -56,7 +76,7 @@
 
   chrome.runtime.onMessage.addListener((msg) => {
     if (msg && msg.type === 'pr_key' && shouldHandle()) {
-      dispatchKey(msg.action);
+      dispatchKey(msg.action, msg.key);
     }
   });
 })();
